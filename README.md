@@ -1,33 +1,32 @@
 # lamu-kernel-ksu
 
-Kernel personalizado para **lamu** con KernelSU y SUSFS.
+Kernel 6.6 para Motorola lamu con KernelSU-Next y SUSFS, compilado con GitHub Actions.
 
-## Características
-- KernelSU integrado
-- SUSFS
-- Basado en: <link al source original de Xiaomi/MediaTek>
-- Versión del kernel: <ej. 5.10.xxx>
-- Defconfig: `<nombre>_defconfig`
+## Caracteristicas
+- Base: LineageOS android_kernel_motorola_lamu (rama lineage-24 / lineage-24.0)
+- Kernel: 6.6, GKI android15-6.6
+- KernelSU-Next (rama dev-susfs)
+- SUSFS (rama gki-android15-6.6)
+- Defconfig: gki_defconfig
 
 ## Compilar
+La compilacion es automatica con GitHub Actions:
+1. Ve a la pestana Actions
+2. Elige el workflow build-lamu-24-ksu-susfs
+3. Run workflow
+4. Al terminar, descarga el artifact con la Image
 
-Requisitos: Clang <versión>, <link al toolchain>
-
-​```bash
-export ARCH=arm64
-export SUBARCH=arm64
-make O=out <nombre>_defconfig
-make O=out -j$(nproc) CC=clang LLVM=1 LLVM_IAS=1
-​```
-
-La imagen queda en `out/arch/arm64/boot/Image.gz` <ajusta si es Image, boot.img, etc.>
-
-## Instalación
-Flashear con <AnyKernel3 / fastboot / TWRP> bajo tu propio riesgo.
-Haz backup de tu boot.img original antes.
+El proceso completo esta en .github/workflows/build.yml
+y el script de compilacion es build_mgk_64_k66.sh del arbol de LineageOS.
 
 ## Aviso
-No me hago responsable si se brickea tu equipo. Esto es experimental.
+Experimental. Haz backup de tu boot.img original antes de flashear.
+No me hago responsable por bricks o perdida de datos.
+
+## Creditos
+- LineageOS: https://github.com/LineageOS/android_kernel_motorola_lamu_manifest
+- KernelSU-Next: https://github.com/pershoot/KernelSU-Next
+- SUSFS: https://gitlab.com/simonpunk/susfs4ksu
 
 ## Licencia
-GPL-2.0. El source de cada release corresponde al commit etiquetado en este repo.
+GPL-2.0
