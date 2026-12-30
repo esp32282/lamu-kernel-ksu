@@ -1,4 +1,4 @@
-name: build-lamu
+name: build-lamu-24
 on: workflow_dispatch
 jobs:
   build:
@@ -9,21 +9,44 @@ jobs:
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost
           sudo docker image prune -af
           df -h
+
       - name: Instalar repo
         run: |
-          sudo apt update && sudo apt install -y repo bc bison flex libssl-dev
-      - name: Sincronizar arbol lamu
+          sudo apt update && sudo apt install -y repo bc bison flex libssl-dev git
+          git config --global user.email "build@local"
+          git config --global user.name "build"
+
+      - name: Detectar rama 24
+        id: rama
         run: |
+          URL=https://github.com/LineageOS/android_kernel_motorola_lamu_manifest
+          git ls-remote --heads $URL | grep lineage || true
+          if git ls-remote --exit-code --heads $URL lineage-24.0 >/dev/null; then
+            echo "branch=lineage-24.0" >> $GITHUB_OUTPUT
+          elif git ls-remote --exit-code --heads $URL lineage-24 >/dev/null; then
+            echo "branch=lineage-24" >> $GITHUB_OUTPUT
+          else
+            echo "No existe rama 24 en ese manifest we"
+            exit 1
+          fi
+
+      - name: Sincronizar arbol lamu 24
+        run: |
+          echo "Rama: ${{ steps.rama.outputs.branch }}"
           mkdir kernel && cd kernel
-          repo init -u https://github.com/LineageOS/android_kernel_motorola_lamu_manifest -b lineage-23.2 --depth=1
+          repo init -u https://github.com/LineageOS/android_kernel_motorola_lamu_manifest -b ${{ steps.rama.outputs.branch }} --depth=1
           repo sync -c -j$(nproc) --no-clone-bundle --no-tags
           ls
+
       - name: Compilar
         run: |
           cd kernel
+          ls build_mgk_64_k66.sh
           ./build_mgk_64_k66.sh
+
       - name: Subir Image
         uses: actions/upload-artifact@v4
         with:
-          name: Image-lamu
+          name: Image-lamu-24
           path: kernel/out/**/dist/Image*
+          if-no-files-found: error
