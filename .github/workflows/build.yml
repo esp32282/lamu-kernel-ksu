@@ -9,13 +9,11 @@ jobs:
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost
           sudo docker image prune -af
           df -h
-
       - name: Instalar repo
         run: |
           sudo apt update && sudo apt install -y repo bc bison flex libssl-dev git curl patch
           git config --global user.email "build@local"
           git config --global user.name "build"
-
       - name: Detectar rama 24
         id: rama
         run: |
@@ -29,6 +27,57 @@ jobs:
             echo "No existe rama 24"
             exit 1
           fi
-
-      - name: Sincronizar arbol lamu 24
-       
+      - name: Sincronizar
+        run: |
+          mkdir kernel && cd kernel
+          repo init -u https://github.com/LineageOS/android_kernel_motorola_lamu_manifest -b ${{ steps.rama.outputs.branch }} --depth=1
+          repo sync -c -j$(nproc) --no-clone-bundle --no-tags
+          ls
+          ls kernel-6.6/arch/arm64/configs/
+      - name: KSU Next y SUSFS
+        run: |
+          set -x
+          cd kernel
+          KDIR=kernel-6.6
+          test -d $KDIR/fs
+          git clone --depth=1 -b gki-android15-6.6 https://gitlab.com/simonpunk/susfs4ksu.git /tmp/susfs
+          ls /tmp/susfs/kernel_patches
+          cp /tmp/susfs/kernel_patches/fs/susfs.c $KDIR/fs/
+          cp /tmp/susfs/kernel_patches/include/linux/susfs.h $KDIR/include/linux/
+          cp /tmp/susfs/kernel_patches/include/linux/susfs_def.h $KDIR/include/linux/ || true
+          cd $KDIR
+          patch -p1 --forward < /tmp/susfs/kernel_patches/50_add_susfs_in_gki-android15-6.6.patch || true
+          if find . -name "*.rej" | grep -q .; then
+            find . -name "*.rej" -exec echo "REJ {}" \; -exec cat {} \;
+            exit 1
+          fi
+          cd ..
+          ln -sfn kernel-6.6 common
+          curl -LSs "https://raw.githubusercontent.com/pershoot/KernelSU-Next/dev-susfs/kernel/setup.sh" | bash -s dev-susfs
+          ls -l $KDIR/drivers/kernelsu
+          for DEF in $KDIR/arch/arm64/configs/*mgk*defconfig $KDIR/arch/arm64/configs/gki_defconfig; do
+            [ -f "$DEF" ] || continue
+            echo "Config en $DEF"
+            echo "CONFIG_KSU=y" >> "$DEF"
+            echo "CONFIG_KSU_MANUAL_HOOK=y" >> "$DEF"
+            echo "CONFIG_KSU_SUSFS=y" >> "$DEF"
+            echo "CONFIG_KSU_SUSFS_SUS_PATH=y" >> "$DEF"
+            echo "CONFIG_KSU_SUSFS_SUS_MOUNT=y" >> "$DEF"
+            echo "CONFIG_KSU_SUSFS_SUS_KSTAT=y" >> "$DEF"
+            echo "CONFIG_KSU_SUSFS_SPOOF_UNAME=y" >> "$DEF"
+            echo "CONFIG_KSU_SUSFS_ENABLE_LOG=y" >> "$DEF"
+            echo "CONFIG_KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS=y" >> "$DEF"
+            echo "CONFIG_KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG=y" >> "$DEF"
+            echo "CONFIG_KSU_SUSFS_OPEN_REDIRECT=y" >> "$DEF"
+            echo "CONFIG_KSU_SUSFS_SUS_MAP=y" >> "$DEF"
+          done
+      - name: Compilar
+        run: |
+          cd kernel
+          ./build_mgk_64_k66.sh
+      - name: Subir Image
+        uses: actions/upload-artifact@v4
+        with:
+          name: Image-lamu-24-ksu-susfs
+          path: kernel/out/**/dist/Image*
+          if-no-files-found: error
