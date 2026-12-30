@@ -51,13 +51,15 @@ jobs:
           cd ..
           ln -sfn kernel-6.6 common
           curl -LSs "https://raw.githubusercontent.com/pershoot/KernelSU-Next/dev-susfs/kernel/setup.sh" | bash -s dev-susfs
+          ls KernelSU-Next
+          grep -rn "app_profile" KernelSU-Next/kernel/Kbuild KernelSU-Next/kernel/Makefile 2>/dev/null || true
           rm $KDIR/drivers/kernelsu
           cp -r KernelSU-Next/kernel $KDIR/drivers/kernelsu
-          sed -n '1,20p' $KDIR/drivers/kernelsu/Kconfig
-          grep -rn "config KSU" $KDIR/drivers/kernelsu/Kconfig
+          cp -r KernelSU-Next/uapi $KDIR/drivers/kernelsu/uapi
+          cp -r KernelSU-Next/uapi $KDIR/uapi
+          ls $KDIR/drivers/kernelsu/uapi
           make -C $KDIR O=/tmp/kout ARCH=arm64 gki_defconfig
           grep -i "CONFIG_KSU" /tmp/kout/.config || echo "KSU NO ESTA EN EL CONFIG"
-          grep "CONFIG_KPROBES=" /tmp/kout/.config || true
       - name: Compilar
         run: |
           cd kernel
