@@ -54,7 +54,14 @@ jobs:
           cd ..
           ln -sfn kernel-6.6 common
           curl -LSs "https://raw.githubusercontent.com/pershoot/KernelSU-Next/dev-susfs/kernel/setup.sh" | bash -s dev-susfs
-          ls -l $KDIR/drivers/kernelsu
+          grep -rn kernelsu $KDIR/drivers/Kconfig $KDIR/drivers/Makefile || true
+          rm $KDIR/drivers/kernelsu
+          cp -r KernelSU-Next/kernel $KDIR/drivers/kernelsu
+          ls $KDIR/drivers/kernelsu
+          grep -q kernelsu $KDIR/drivers/Kconfig || echo 'source "drivers/kernelsu/Kconfig"' >> $KDIR/drivers/Kconfig
+          grep -q kernelsu $KDIR/drivers/Makefile || echo 'obj-$(CONFIG_KSU) += kernelsu/' >> $KDIR/drivers/Makefile
+          grep -rn "config KSU" $KDIR/drivers/kernelsu/Kconfig | head -n 50
+          grep -rn "KSU_MANUAL_HOOK" $KDIR/drivers/kernelsu/ | head -n 50 || true
           for DEF in $KDIR/arch/arm64/configs/*mgk*defconfig $KDIR/arch/arm64/configs/gki_defconfig; do
             [ -f "$DEF" ] || continue
             echo "Config en $DEF"
