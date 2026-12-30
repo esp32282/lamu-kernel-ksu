@@ -51,15 +51,14 @@ jobs:
           cd ..
           ln -sfn kernel-6.6 common
           curl -LSs "https://raw.githubusercontent.com/pershoot/KernelSU-Next/dev-susfs/kernel/setup.sh" | bash -s dev-susfs
-          find KernelSU-Next -name "supercall.h" -o -name "app_profile.h" -o -name "runner.elf"
-          ls -R KernelSU-Next/uapi || true
           rm $KDIR/drivers/kernelsu
           cp -r KernelSU-Next/kernel $KDIR/drivers/kernelsu
-          mkdir -p $KDIR/drivers/kernelsu/uapi $KDIR/uapi
-          find KernelSU-Next -path "*uapi/*.h" -exec cp -v {} $KDIR/drivers/kernelsu/uapi/ \;
-          find KernelSU-Next -path "*uapi/*.h" -exec cp -v {} $KDIR/uapi/ \;
-          ls $KDIR/drivers/kernelsu/uapi
-          ls $KDIR/drivers/kernelsu/preinit/ || true
+          grep -rn "uapi" $KDIR/drivers/kernelsu/Kbuild $KDIR/drivers/kernelsu/Makefile $KDIR/drivers/kernelsu/preinit/ 2>/dev/null | head -50 || true
+          mkdir -p $KDIR/drivers/kernelsu/uapi $KDIR/drivers/uapi $KDIR/uapi
+          find KernelSU-Next -path "*uapi/*.h" -exec cp {} $KDIR/drivers/kernelsu/uapi/ \;
+          find KernelSU-Next -path "*uapi/*.h" -exec cp {} $KDIR/drivers/uapi/ \;
+          find KernelSU-Next -path "*uapi/*.h" -exec cp {} $KDIR/uapi/ \;
+          ls $KDIR/drivers/uapi
           make -C $KDIR O=/tmp/kout ARCH=arm64 gki_defconfig
           grep -i "CONFIG_KSU" /tmp/kout/.config || echo "KSU NO ESTA EN EL CONFIG"
       - name: Compilar
