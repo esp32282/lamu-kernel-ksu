@@ -1,5 +1,9 @@
 name: build-lamu-24-ksu-susfs
 on: workflow_dispatch
+env:
+  MANIFEST_COMMIT: 64d9d1f9b3cb88a91a7c7afad3739c859c8c6b74
+  KSU_COMMIT: 4ac6918b1d2c06312cc7910e6625ac9acf64c96f
+  SUSFS_COMMIT: aa6ebdc5fc46559de160561f25f4b0be6e8c465d
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -14,23 +18,14 @@ jobs:
           sudo apt update && sudo apt install -y repo bc bison flex libssl-dev git curl patch
           git config --global user.email "build@local"
           git config --global user.name "build"
-      - name: Detectar rama 24
-        id: rama
-        run: |
-          URL=https://github.com/LineageOS/android_kernel_motorola_lamu_manifest
-          git ls-remote --heads $URL | grep lineage || true
-          if git ls-remote --exit-code --heads $URL lineage-24.0 >/dev/null; then
-            echo "branch=lineage-24.0" >> $GITHUB_OUTPUT
-          elif git ls-remote --exit-code --heads $URL lineage-24 >/dev/null; then
-            echo "branch=lineage-24" >> $GITHUB_OUTPUT
-          else
-            echo "No existe rama 24"
-            exit 1
-          fi
       - name: Sincronizar
         run: |
           mkdir kernel && cd kernel
-          repo init -u https://github.com/LineageOS/android_kernel_motorola_lamu_manifest -b ${{ steps.rama.outputs.branch }} --depth=1
+          repo init -u https://github.com/LineageOS/android_kernel_motorola_lamu_manifest -b lineage-24.0 --depth=1
+          cd .repo/manifests
+          git fetch --depth=1 origin $MANIFEST_COMMIT
+          git checkout $MANIFEST_COMMIT
+          cd ../..
           repo sync -c -j$(nproc) --no-clone-bundle --no-tags
           ls
       - name: KSU Next y SUSFS
@@ -38,7 +33,8 @@ jobs:
           set -x
           cd kernel
           KDIR=kernel-6.6
-          git clone --depth=1 -b gki-android15-6.6 https://gitlab.com/simonpunk/susfs4ksu.git /tmp/susfs
+          git clone https://gitlab.com/simonpunk/susfs4ksu.git /tmp/susfs
+          git -C /tmp/susfs checkout $SUSFS_COMMIT
           cp /tmp/susfs/kernel_patches/fs/susfs.c $KDIR/fs/
           cp /tmp/susfs/kernel_patches/include/linux/susfs.h $KDIR/include/linux/
           cp /tmp/susfs/kernel_patches/include/linux/susfs_def.h $KDIR/include/linux/ || true
@@ -50,7 +46,8 @@ jobs:
           fi
           cd ..
           ln -sfn kernel-6.6 common
-          curl -LSs "https://raw.githubusercontent.com/pershoot/KernelSU-Next/dev-susfs/kernel/setup.sh" | bash -s dev-susfs
+          curl -LSs "https://raw.githubusercontent.com/pershoot/KernelSU-Next/$KSU_COMMIT/kernel/setup.sh" | bash -s $KSU_COMMIT
+          git -C KernelSU-Next checkout $KSU_COMMIT
           rm $KDIR/drivers/kernelsu
           cp -r KernelSU-Next/kernel $KDIR/drivers/kernelsu
           grep -rn "uapi" $KDIR/drivers/kernelsu/Kbuild $KDIR/drivers/kernelsu/Makefile $KDIR/drivers/kernelsu/preinit/ 2>/dev/null | head -50 || true
