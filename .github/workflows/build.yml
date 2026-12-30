@@ -33,16 +33,12 @@ jobs:
           repo init -u https://github.com/LineageOS/android_kernel_motorola_lamu_manifest -b ${{ steps.rama.outputs.branch }} --depth=1
           repo sync -c -j$(nproc) --no-clone-bundle --no-tags
           ls
-          ls kernel-6.6/arch/arm64/configs/
-          cat build_mgk_64_k66.sh
       - name: KSU Next y SUSFS
         run: |
           set -x
           cd kernel
           KDIR=kernel-6.6
-          test -d $KDIR/fs
           git clone --depth=1 -b gki-android15-6.6 https://gitlab.com/simonpunk/susfs4ksu.git /tmp/susfs
-          ls /tmp/susfs/kernel_patches
           cp /tmp/susfs/kernel_patches/fs/susfs.c $KDIR/fs/
           cp /tmp/susfs/kernel_patches/include/linux/susfs.h $KDIR/include/linux/
           cp /tmp/susfs/kernel_patches/include/linux/susfs_def.h $KDIR/include/linux/ || true
@@ -57,28 +53,11 @@ jobs:
           curl -LSs "https://raw.githubusercontent.com/pershoot/KernelSU-Next/dev-susfs/kernel/setup.sh" | bash -s dev-susfs
           rm $KDIR/drivers/kernelsu
           cp -r KernelSU-Next/kernel $KDIR/drivers/kernelsu
-          ls $KDIR/drivers/kernelsu
           sed -n '1,20p' $KDIR/drivers/kernelsu/Kconfig
-          sed -n '235,255p' $KDIR/drivers/Kconfig
-          grep -rn "kernelsu" $KDIR/BUILD.bazel $KDIR/kernel.bzl 2>/dev/null || true
-          ls $KDIR/*.bazel $KDIR/*.bzl 2>/dev/null || true
-          grep -rn "gki_defconfig" $KDIR/BUILD.bazel 2>/dev/null | head -n 20 || true
-          DEF=$KDIR/arch/arm64/configs/gki_defconfig
-          echo "CONFIG_KSU=y" >> "$DEF"
-          echo "CONFIG_KPROBES=y" >> "$DEF"
-          echo "CONFIG_KPROBE_EVENTS=y" >> "$DEF"
-          echo "CONFIG_OVERLAY_FS=y" >> "$DEF"
-          echo "CONFIG_KSU_SUSFS=y" >> "$DEF"
-          echo "CONFIG_KSU_SUSFS_SUS_PATH=y" >> "$DEF"
-          echo "CONFIG_KSU_SUSFS_SUS_MOUNT=y" >> "$DEF"
-          echo "CONFIG_KSU_SUSFS_SUS_KSTAT=y" >> "$DEF"
-          echo "CONFIG_KSU_SUSFS_SPOOF_UNAME=y" >> "$DEF"
-          echo "CONFIG_KSU_SUSFS_ENABLE_LOG=y" >> "$DEF"
-          echo "CONFIG_KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS=y" >> "$DEF"
-          echo "CONFIG_KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG=y" >> "$DEF"
-          echo "CONFIG_KSU_SUSFS_OPEN_REDIRECT=y" >> "$DEF"
-          echo "CONFIG_KSU_SUSFS_SUS_MAP=y" >> "$DEF"
-          tail -n 20 "$DEF"
+          grep -rn "config KSU" $KDIR/drivers/kernelsu/Kconfig
+          make -C $KDIR O=/tmp/kout ARCH=arm64 gki_defconfig
+          grep -i "CONFIG_KSU" /tmp/kout/.config || echo "KSU NO ESTA EN EL CONFIG"
+          grep "CONFIG_KPROBES=" /tmp/kout/.config || true
       - name: Compilar
         run: |
           cd kernel
