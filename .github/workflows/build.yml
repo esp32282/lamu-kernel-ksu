@@ -34,6 +34,7 @@ jobs:
           repo sync -c -j$(nproc) --no-clone-bundle --no-tags
           ls
           ls kernel-6.6/arch/arm64/configs/
+          cat build_mgk_64_k66.sh
       - name: KSU Next y SUSFS
         run: |
           set -x
@@ -54,30 +55,30 @@ jobs:
           cd ..
           ln -sfn kernel-6.6 common
           curl -LSs "https://raw.githubusercontent.com/pershoot/KernelSU-Next/dev-susfs/kernel/setup.sh" | bash -s dev-susfs
-          grep -rn kernelsu $KDIR/drivers/Kconfig $KDIR/drivers/Makefile || true
           rm $KDIR/drivers/kernelsu
           cp -r KernelSU-Next/kernel $KDIR/drivers/kernelsu
           ls $KDIR/drivers/kernelsu
-          grep -q kernelsu $KDIR/drivers/Kconfig || echo 'source "drivers/kernelsu/Kconfig"' >> $KDIR/drivers/Kconfig
-          grep -q kernelsu $KDIR/drivers/Makefile || echo 'obj-$(CONFIG_KSU) += kernelsu/' >> $KDIR/drivers/Makefile
-          grep -rn "config KSU" $KDIR/drivers/kernelsu/Kconfig | head -n 50
-          grep -rn "KSU_MANUAL_HOOK" $KDIR/drivers/kernelsu/ | head -n 50 || true
-          for DEF in $KDIR/arch/arm64/configs/*mgk*defconfig $KDIR/arch/arm64/configs/gki_defconfig; do
-            [ -f "$DEF" ] || continue
-            echo "Config en $DEF"
-            echo "CONFIG_KSU=y" >> "$DEF"
-            echo "CONFIG_KSU_MANUAL_HOOK=y" >> "$DEF"
-            echo "CONFIG_KSU_SUSFS=y" >> "$DEF"
-            echo "CONFIG_KSU_SUSFS_SUS_PATH=y" >> "$DEF"
-            echo "CONFIG_KSU_SUSFS_SUS_MOUNT=y" >> "$DEF"
-            echo "CONFIG_KSU_SUSFS_SUS_KSTAT=y" >> "$DEF"
-            echo "CONFIG_KSU_SUSFS_SPOOF_UNAME=y" >> "$DEF"
-            echo "CONFIG_KSU_SUSFS_ENABLE_LOG=y" >> "$DEF"
-            echo "CONFIG_KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS=y" >> "$DEF"
-            echo "CONFIG_KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG=y" >> "$DEF"
-            echo "CONFIG_KSU_SUSFS_OPEN_REDIRECT=y" >> "$DEF"
-            echo "CONFIG_KSU_SUSFS_SUS_MAP=y" >> "$DEF"
-          done
+          sed -n '1,20p' $KDIR/drivers/kernelsu/Kconfig
+          sed -n '235,255p' $KDIR/drivers/Kconfig
+          grep -rn "kernelsu" $KDIR/BUILD.bazel $KDIR/kernel.bzl 2>/dev/null || true
+          ls $KDIR/*.bazel $KDIR/*.bzl 2>/dev/null || true
+          grep -rn "gki_defconfig" $KDIR/BUILD.bazel 2>/dev/null | head -n 20 || true
+          DEF=$KDIR/arch/arm64/configs/gki_defconfig
+          echo "CONFIG_KSU=y" >> "$DEF"
+          echo "CONFIG_KPROBES=y" >> "$DEF"
+          echo "CONFIG_KPROBE_EVENTS=y" >> "$DEF"
+          echo "CONFIG_OVERLAY_FS=y" >> "$DEF"
+          echo "CONFIG_KSU_SUSFS=y" >> "$DEF"
+          echo "CONFIG_KSU_SUSFS_SUS_PATH=y" >> "$DEF"
+          echo "CONFIG_KSU_SUSFS_SUS_MOUNT=y" >> "$DEF"
+          echo "CONFIG_KSU_SUSFS_SUS_KSTAT=y" >> "$DEF"
+          echo "CONFIG_KSU_SUSFS_SPOOF_UNAME=y" >> "$DEF"
+          echo "CONFIG_KSU_SUSFS_ENABLE_LOG=y" >> "$DEF"
+          echo "CONFIG_KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS=y" >> "$DEF"
+          echo "CONFIG_KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG=y" >> "$DEF"
+          echo "CONFIG_KSU_SUSFS_OPEN_REDIRECT=y" >> "$DEF"
+          echo "CONFIG_KSU_SUSFS_SUS_MAP=y" >> "$DEF"
+          tail -n 20 "$DEF"
       - name: Compilar
         run: |
           cd kernel
