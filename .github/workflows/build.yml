@@ -1,4 +1,4 @@
-name: build-lamu-24
+name: build-lamu-24-ksu-susfs
 on: workflow_dispatch
 jobs:
   build:
@@ -12,7 +12,7 @@ jobs:
 
       - name: Instalar repo
         run: |
-          sudo apt update && sudo apt install -y repo bc bison flex libssl-dev git
+          sudo apt update && sudo apt install -y repo bc bison flex libssl-dev git curl patch
           git config --global user.email "build@local"
           git config --global user.name "build"
 
@@ -26,27 +26,9 @@ jobs:
           elif git ls-remote --exit-code --heads $URL lineage-24 >/dev/null; then
             echo "branch=lineage-24" >> $GITHUB_OUTPUT
           else
-            echo "No existe rama 24 en ese manifest we"
+            echo "No existe rama 24"
             exit 1
           fi
 
       - name: Sincronizar arbol lamu 24
-        run: |
-          echo "Rama: ${{ steps.rama.outputs.branch }}"
-          mkdir kernel && cd kernel
-          repo init -u https://github.com/LineageOS/android_kernel_motorola_lamu_manifest -b ${{ steps.rama.outputs.branch }} --depth=1
-          repo sync -c -j$(nproc) --no-clone-bundle --no-tags
-          ls
-
-      - name: Compilar
-        run: |
-          cd kernel
-          ls build_mgk_64_k66.sh
-          ./build_mgk_64_k66.sh
-
-      - name: Subir Image
-        uses: actions/upload-artifact@v4
-        with:
-          name: Image-lamu-24
-          path: kernel/out/**/dist/Image*
-          if-no-files-found: error
+       
